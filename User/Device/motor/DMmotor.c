@@ -82,7 +82,7 @@ void DMMotorEnable(DM_Motor_Instance *instance)
 		data[5] = 0xFF;
 		data[6] = 0xFF;
 		data[7] = 0xFC;
-		CAN_Send(instance->CAN_instance, data, 10) ;
+		CAN_Send(instance->CAN_instance, data);
 	}
 	
 	else
@@ -100,7 +100,7 @@ void DMMotorEnable(DM_Motor_Instance *instance)
 void DMMotordisable(DM_Motor_Instance *instance)
 {
 	uint8_t data[8] = {0,0,0,0,0,0,0,0};
-	CAN_Send(instance->CAN_instance, data, 10);
+	CAN_Send(instance->CAN_instance, data);
 	//这里是发失能帧还是发全为0的数据?
 }
 
@@ -124,7 +124,7 @@ void DMMotorClear(DM_Motor_Instance *instance)
 	data[6] = 0xFF;
 	data[7] = 0xFB;
 
-	CAN_Send(instance->CAN_instance, data, 10);
+	CAN_Send(instance->CAN_instance, data);
 }
 
 /**
@@ -176,7 +176,7 @@ void DM_Motor_MIT_CAN_TxMessage(DM_Motor_Instance *DM_Motor, float pos, float ve
 		data[5] = (kd_tmp >> 4);
 		data[6] = ((kd_tmp & 0xF) << 4) | (tor_tmp >> 8);
 		data[7] = tor_tmp;
-		CAN_Send(DM_Motor->CAN_instance, data, 1);
+		CAN_Send(DM_Motor->CAN_instance, data);
 	}	else
 		DMMotordisable(DM_Motor);
 }
@@ -200,7 +200,7 @@ void DM_Motor_DJI_CAN_TxMessage(DM_Motor_Instance *DM_Motor, int16_t *txbuffer)
 		Data[5] = txbuffer[2];
 		Data[6] = txbuffer[3] >> 8;
 		Data[7] = txbuffer[3];
-		CAN_Send(DM_Motor->CAN_instance, Data, 10);
+		CAN_Send(DM_Motor->CAN_instance, Data);
 	}	else
 		DMMotordisable(DM_Motor);
 }

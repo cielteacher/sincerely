@@ -1,20 +1,21 @@
 //3.7 更新，新增拼包.......的注释，发现裁判系统的丢包率有点高，写拼包还要写超时等等，纯自己折磨自己
 //usb的较为可靠，把拼包写到usb那里
 #include "Referee_System.h"
-#include "crc.h"
+#include "CRC.h"
+#include "usart.h"
 Referee_instance_t Referee_instance = {0};
 USART_Init_Config_s Referee_System_config = // 遥控器串口配置
 {
     .transmit_mode = USART_TRANSFER_DMA,
     .receive_mode = USART_RECEIVE_IDLE_DMA,
-    .usart_handle = &huart1,
+    .usart_handle = &huart10,
     .data_len = REFEREE_RXDATA_LENGTH,
     .temp_depth = 3,
 };
 static void DecodeReferee(USARTInstance *_instance)
 {
-    // static uint8_t remain_buf[256]; // 拼包缓存
-    // static uint16_t remain_len = 0; // 缓存长度
+    static uint8_t remain_buf[256]; // 拼包缓存
+    static uint16_t remain_len = 0; // 缓存长度
     Referee_instance_t *instance = (Referee_instance_t *)_instance->id;
     instance->referee_last_rx_ms = DWT_GetTime_ms(); // 更新最后接收时间戳
     uint8_t *rx_buff = RMQueueTop(&instance->USART_instance->rx_queue);
@@ -22,17 +23,17 @@ static void DecodeReferee(USARTInstance *_instance)
     uint16_t buffer_len = instance->USART_instance->buffer_len;
     if (rx_buff == NULL)
         return;
-    // /* 如果上一次有残留数据，先拼包 */
-    // if (remain_len > 0)
-    // {
-    //     memcpy(remain_buf + remain_len, rx_buff, buffer_len);
+    /* 如果上一次有残留数据，先拼包 */
+    if (remain_len > 0)
+    {
+        memcpy(remain_buf + remain_len, rx_buff, buffer_len);
 
-    //     buffer_len += remain_len;
+        buffer_len += remain_len;
 
-    //     rx_buff = remain_buf;
+        rx_buff = remain_buf;
 
-    //     remain_len = 0;
-    // }
+        remain_len = 0;
+    }
     for (int i = 0; i < buffer_len;)
     {
         if (rx_buff[i] != 0xA5)//帧头固定0xA5
@@ -114,12 +115,12 @@ static void DecodeReferee(USARTInstance *_instance)
             break;
         }
         i += frame_len; // 推进到下一帧
-        // if (i < buffer_len)
-        // {
-        //     remain_len = buffer_len - i;
+        if (i < buffer_len)
+        {
+            remain_len = buffer_len - i;
 
-        //     memcpy(remain_buf, rx_buff + i, remain_len);
-        // }
+            memcpy(remain_buf, rx_buff + i, remain_len);
+        }
     }
 }
 //初始化裁判系统
@@ -151,4 +152,3 @@ void Referee_AliveCheck(void)
     else
         Referee_instance.referee_online_flag = 1;
 }
-

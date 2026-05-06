@@ -58,6 +58,13 @@ typedef struct
 USARTInstance *USARTRegister(const USART_Init_Config_s *_config);
 
 RM_Status USART_Transmit(USARTInstance *instance, uint8_t *send_buff, uint16_t data_len);
+/**
+ * @brief  接收串口数据
+ * @param instance 串口实例
+ * @param recv_buff 接收缓冲区
+ * @param data_len 接收数据长度 若为不定长数据接收，则填写最大接受长度
+ * @return RM_Status
+ */
 RM_Status USART_Receive(USARTInstance *instance, uint8_t *recv_buff, uint16_t data_len);
 void USART_Process(void);
 #endif

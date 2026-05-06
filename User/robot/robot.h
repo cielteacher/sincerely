@@ -59,6 +59,7 @@
 /* ============ 发射机构参数 ============ */
 #define PLUCK_SINGLE_ANGLE 1382         //!< 拨弹盘单发角度 (编码器单位)
 #define UNJAM_TIME 200                  //!< 卡弹判定时间 (ms)
+#define FRIC_SPEED_UP_TIME 300          //!< 摩擦轮加速时间 (ms)
 #define SHOOT_SPEED_Front 3700          //!< 前摩擦轮目标转速 (RPM)
 #define SHOOT_SPEED_Behind 4000         //!< 后摩擦轮目标转速 (RPM)
 #define SHOOT_UNIT_HEAT_17MM 5          //!< 17mm弹丸单发热量
@@ -74,7 +75,43 @@
 
 /* ============ 底盘参数 ============ */
 #define rotate_speed_MAX 4000           //!< 最大旋转速度
-
+#define WHEEL_LF 0              //!< 左前轮索引
+#define WHEEL_RF 1              //!< 右前轮索引
+#define WHEEL_LB 2              //!< 左后轮索引
+#define WHEEL_RB 3              //!< 右后轮索引
+/*============  板间通信定义  ============*/
+// 云台->底盘数据包
+#pragma pack(1) // 压缩结构体,取消字节对齐
+typedef union
+{
+  uint8_t raw;
+  struct {
+      uint8_t Close_flag        : 1;
+      uint8_t Unlimit_flag      : 1;
+      uint8_t Gimbal_Online     : 1;
+      uint8_t Shoot_Online      : 1;
+      uint8_t Vision_Online     : 1;
+      uint8_t Reserve1          : 1;
+      uint8_t Reserve2          : 1;
+      uint8_t Reserve3          : 1;
+    } bits;
+}Gimbal_Flag;
+typedef struct  {
+    int16_t vx;            	// 单位 基准速度的倍率（基准速度由底盘模块根据功率自动计算）
+    int16_t vy;            	// 单位 基准速度的倍率
+    int16_t rotate;        	// 单位 旋转速度度每秒
+	Gimbal_Flag flag;	   	//!< @brief 底盘关闭标志位
+    uint8_t Chassis_Mode;     //!< @brief 底盘模式
+} Gimbal_board_send_t;
+// 云台<-底盘数据包
+typedef struct {
+  int16_t chassis_gyro;  // 将底盘主控的imu数据发到云台
+  int16_t chassis_slop;  // 底盘所在斜坡倾角
+  uint8_t game_progress; // 比赛状态
+uint16_t heat_limit_remain;   // 剩余热量
+uint8_t shoot_barrel_cooling; // 枪口热量冷却值
+} Chassis_board_send_t;
+#pragma pack()
 /* ============ 数据结构定义 ============ */
 
 /**
@@ -123,11 +160,10 @@ typedef enum {
  * @brief 云台状态枚举
  */
 typedef enum {
-    GIMBAL_DISABLED = 0,       //!< 完全失能 (不执行任何控制)
-    GIMBAL_STOP,              //!< 停止 (保持当前角度，失能电机输出)
-    GIMBAL_RUNNING_FOLLOW, //!< 底盘跟随云台
+    GIMBAL_DISABLED = 0,   //!< 完全失能 (不执行任何控制)
+    GIMBAL_STOP,           //!< 停止 (保持当前角度，失能电机输出)
+    GIMBAL_RUNNING,        //!< 运行
     GIMBAL_RUNNING_AIM,    //!< 自瞄模式
-    GIMBAL_RUNNING_NORMAL  //!< 底盘分离模式
 } GimbalState_e;
 
 /**
@@ -135,18 +171,18 @@ typedef enum {
  */
 typedef enum {
     CHASSIS_DISABLED = 0,     //!< 完全失能 (不执行任何控制)
-    CHASSIS_STOP,        //!< 停止
-    CHASSIS_RUNNING_FOLLOW,  //!< 跟随云台
-    CHASSIS_RUNNING_SPIN,    //!< 小陀螺
-    CHASSIS_RUNNING_NORMAL,  //!< 独立移动
+    CHASSIS_STOP = 1,        //!< 停止
+    CHASSIS_RUNNING_FOLLOW = 2,  //!< 跟随云台
+    CHASSIS_RUNNING_SPIN = 4,    //!< 小陀螺
+    CHASSIS_RUNNING_NORMAL = 8,  //!< 独立移动
 } ChassisState_e;
 
 /**
  * @brief 控制模式枚举
  */
 typedef enum {
-    CONTROL_REMOTE,    //!< 遥控器
-    CONTROL_KEY_MOUSE  //!< 键鼠
+    CONTROL_REMOTE = 0,    //!< 遥控器
+    CONTROL_KEY_MOUSE = 1  //!< 键鼠
 } ControlMode_e;
 
 /**
@@ -158,18 +194,10 @@ typedef enum {
     MID_BACK = 2,   //!< 后方归中
 } eMidMode;
 
-
+#ifdef GIMBAL_BOARD
 /**
  * @brief 机器人控制命令结构体
  * @note  全局共享，由Gimbal_Cmd.c决策层更新，Gimbal.c/Shoot.c执行层读取
- *        
- *        角度参考说明:
- *        - Gyro_*: 陀螺仪坐标系，单位度，用于FOLLOW/AIM/SPIN模式
- *        - Mech_*: 机械角坐标系，单位编码器值，用于NORMAL模式或IMU离线时
- *        
- *        数据类型选择:
- *        - Gyro使用float匹配INS_Info结构
- *        - Mech使用int32/uint16匹配电机编码器数据类型
  */
 typedef struct {
     /* ===== 状态模式 ===== */
@@ -181,28 +209,23 @@ typedef struct {
     eMidMode Mid_mode;              //!< 归中角度选择
     bool Speed_Up_flag;             //!< 加速标志
     bool Unlimit_flag;             //!< 解除功率限制标志 (底盘)
-    /* ===== 底盘控制量 ===== */
-    float rotate_feedforward;       //!< 小陀螺前馈 (底盘陀螺仪反馈)
-    float rotate_speed;             //!< 底盘旋转速度
-
-    /* ===== 云台控制模式 ===== */
-    uint8_t use_velocity_control;   //!< 1=速度模式(键鼠手动), 0=位置模式(遥控/自瞄)
-    float gimbal_yaw_velocity_target;    //!< Yaw角速度目标 (deg/s, 仅在speed模式使用)
-    float gimbal_pitch_velocity_target;  //!< Pitch角速度目标 (deg/s, 仅在speed模式使用)
-
-    /* ===== Cmd层内部状态（避免文件级静态） ===== */
-    GimbalState_e last_gimbal_mode;      //!< 上一帧云台模式
-    ControlMode_e last_control_mode;     //!< 上一帧控制模式
-    uint8_t last_velocity_mode;          //!< 上一帧是否速度模式
-
     /* ===== 云台陀螺仪参考 (IMU坐标系) ===== */
-    float Gyro_Yaw;                 //!< Yaw目标角度 (度, 连续累计)
-    float Gyro_Pitch;               //!< Pitch目标角度 (度, -180~180)
-    
-    /* ===== 云台机械角参考 (编码器坐标系) ===== */
-    int32_t Mech_Yaw;               //!< Yaw目标角度 (连续机械角, 8192/圈)
-    uint16_t Mech_Pitch;            //!< Pitch目标角度 (单圈, 0~8191)
-    
-} Robot_ctrl_cmd_t;
+    float Gyro_Position_Yaw;                 //!< Yaw目标位置 (度, 连续累计)
+    float Gyro_Position_Pitch;               //!< Pitch目标位置 (度, -180~180)
 
+} Robot_ctrl_cmd_t;
+#endif
+
+#ifdef CHASSIS_BOARD
+/**
+ * @brief 底盘板控制命令结构体
+ * @note  全局共享，由Chassis_Cmd.c决策层更新，Chassis.c执行层读取
+ */
+typedef struct {
+    /* ===== 状态模式 ===== */
+    ChassisState_e chassis_mode;    //!< 底盘模式
+
+
+} Chassis_board_cmd_t;
+#endif
 #endif /* __ROBOT_H */

@@ -15,8 +15,8 @@ void Can_Comm_Init()
 {
   CAN_Init_Config_s can_comm_config = {
       .can_handle = &hfdcan2,
-      .tx_id = 0x110,
-      .rx_id = 0x101,
+      .tx_id = 0x101,
+      .rx_id = 0x110,
       .rx_len = 8, // 接收长度为8字节
 	};
   /* 注册CAN实例 */

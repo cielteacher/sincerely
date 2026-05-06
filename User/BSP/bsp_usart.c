@@ -198,7 +198,8 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 	}
 }
 
-// 感觉不用这么麻烦，直接固定一下顺序，0是遥控器，1是裁判系统
+// 关于接受长度，对于定长数据，触发DMA接收完成回调的数据长度是固定的，这里传0也可以传inst->data_len，用户代码可以根据协议验证数据完整性；
+// 对于不定长数据（如裁判系统），使用空闲中断模式，回调函数会给出实际接收的长度（包括半包），由用户代码根据协议解析出完整帧并处理剩余数据。
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
 	USART_Patch(huart, 0);

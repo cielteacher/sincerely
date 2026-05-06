@@ -4,6 +4,10 @@
 
 #include "RMLibHead.h"
 #include <math.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define PI 3.14159265358979f
 /**
  * @brief 标准位置式PID参数
@@ -131,5 +135,9 @@ float FeedForward_Calc(FeedForward_Typedef *FF, float In);
  * @return  0
  */
 void PID_IoutReset(PID *parameter);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

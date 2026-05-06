@@ -33,6 +33,6 @@ void *dma_malloc(size_t size)
 
 void dma_free(void *p)
 {
-    /* DMA 堆不支持 free，通常长期占用 */
+    /* DMA 堆不支持 free，动态分配也只能在刚开始运行的时候分配 */
     (void)p;
 }

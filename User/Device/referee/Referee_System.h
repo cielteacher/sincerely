@@ -206,7 +206,7 @@ typedef struct
 typedef struct
 {
     RMQueue_Handle rx_queue;           // 循环队列存放数据
-    USARTInstance *USART_instance;      // 实例对应的uart_handle
+    USARTInstance *USART_instance;      // 实例对应的串口实例
     volatile uint8_t referee_online_flag; // 在线标志
     volatile uint32_t referee_last_rx_ms;// 上次接收数据的时间戳
     game_status_t referee_game_status; // 比赛状态数据

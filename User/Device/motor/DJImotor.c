@@ -59,7 +59,7 @@ void DJIMotordisable(DJI_Motor_Instance *motor)
 {
   uint8_t Data[8] = {0};
   memset(Data, 0, sizeof(Data));
-  CAN_Send(motor->CANFrame, Data, 10);
+  CAN_Send(motor->CANFrame, Data);
 }
 
 
@@ -108,7 +108,7 @@ void DJI_Motor_CAN_TxMessage(DJI_Motor_Instance *DJI_Motor, int16_t *txbuffer)
     Data[6] = txbuffer[3] >> 8;
     Data[7] = txbuffer[3];
 
-    CAN_Send(DJI_Motor->CANFrame, Data, 10);
+    CAN_Send(DJI_Motor->CANFrame, Data);
   }
   else
     DJIMotordisable(DJI_Motor);

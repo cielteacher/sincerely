@@ -36,14 +36,15 @@ file(GLOB SOURCES
 "${CMAKE_SOURCE_DIR}/User/device/MiniPC/*.c"
 "${CMAKE_SOURCE_DIR}/User/device/can_comm/*.c"
 "${CMAKE_SOURCE_DIR}/User/device/vofa+/*.c" 
-"${CMAKE_SOURCE_DIR}/User/device/remote_control/*.c"
+"${CMAKE_SOURCE_DIR}/User/device/referee/*.c"
+"${CMAKE_SOURCE_DIR}/User/device/SuperCap/*.c"
 "${CMAKE_SOURCE_DIR}/User/Algorithm/*.c" 
 "${CMAKE_SOURCE_DIR}/User/Algorithm/*.cpp" 
+"${CMAKE_SOURCE_DIR}/User/Cmd/*.cpp"
+"${CMAKE_SOURCE_DIR}/User/Chassis/*.cpp"
 "${CMAKE_SOURCE_DIR}/User/Task/*.c"
-"${CMAKE_SOURCE_DIR}/User/Gimbal/*.c"
-"${CMAKE_SOURCE_DIR}/User/Shoot/*.c"
+"${CMAKE_SOURCE_DIR}/User/Task/*.cpp"
 "${CMAKE_SOURCE_DIR}/User/robot/*.c"
-"${CMAKE_SOURCE_DIR}/User/Cmd/*.c"
 )
 
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${SOURCES})
@@ -53,20 +54,21 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     SystemView/SEGGER
     SystemView/Config
     SystemView/Sample/FreeRTOSV10
+    User/BSP
     User/device/BMI088
     User/device/motor
     User/device/music
     User/device/MiniPC
     User/device/can_comm
-    User/robot
+    User/device/SuperCap
     User/device/vofa+
-    User/device/remote_control   
-    User/Algorithm
-    User/Task
-    User/Gimbal 
-    User/Shoot  
-    User/BSP
+    User/device/referee
+    User/robot
     User/Cmd
+    User/Chassis
+    User/Algorithm
+    User/Task 
+    User/Task/Task_Chassis
 )
 
 # ==============================================

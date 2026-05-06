@@ -1,10 +1,10 @@
 #include "Task_Data.h"
 #include "DJIMOTOR.h"
 #include "DMmotor.h"
+#include "bsp_usart.h"
+#include "Referee_System.h"
 #include "Kalman_Filter.h"
 #include "PID.h"
-#include "remote.h"
-#include "MiniPC.h"
 #include "can_comm.h"
 #include "bmi088driver.h"
 #include "quaternion.h"
@@ -12,7 +12,6 @@
 #include "bsp_pwm.h"
 #include "Quaternion.h"
 #include "bsp_dwt.h"
-#include "SEGGER_RTT.h"
 //目前数据更新任务全部加着临界区
 void Task_Alive(void *pvParameters)
 {
@@ -23,13 +22,8 @@ void Task_Alive(void *pvParameters)
     DJI_Motor_AliveCheck();
     BMI088_AliveCheck();
     INS_AliveCheck();
-    DR16_AliveCheck();
-    MiniPC_AliveCheck();
     Can_Comm_AliveCheck();
-    
-  SEGGER_RTT_Write(0, &INS_Info.Pitch_Angle, sizeof(float));
-  SEGGER_RTT_Write(0, &INS_Info.Yaw_Angle, sizeof(float));
-  SEGGER_RTT_Write(0, &INS_Info.Roll_Angle, sizeof(float));
+    Referee_AliveCheck();
     vTaskDelay(5);
   }
 }
@@ -38,25 +32,8 @@ void Task_Alive(void *pvParameters)
 void   Task_Minipc(void *pvParameters)
 {    
 	for(;;){
-				SendData_t INS_Data = {
-        .frame_header.id = SEND_IMU_DATA_ID,
-        .frame_header.len = sizeof(SendData_t),
-        .frame_header.sof = SEND_SOF,
-
-        .data = {
-            .self_color = 0, // robot_color
-            .bullet_speed = 0, // 子弹速度（如果有的话
-            .yaw = INS_Info.Yaw_Angle ,   
-            .pitch = INS_Info.Pitch_Angle ,        
-            .roll = INS_Info.Roll_Angle ,
-
-            .yaw_vel = INS_Info.Yaw_Gyro ,   // rad/s
-            .pitch_vel = INS_Info.Pitch_Gyro , // rad/s
-            .roll_vel = INS_Info.Roll_Gyro ,  // rad/s
-        }};
-			INS_Data.data.bullet_speed = 0; // 子弹速度（如果有的话
-        MiniPC_Send((uint8_t*)&INS_Data,sizeof(INS_Data));
-					vTaskDelay(1);
+		// 底盘开发阶段屏蔽MiniPC通讯任务，保留空任务避免链接和句柄改动。
+		vTaskDelay(1000);
 	}
 	
 
@@ -103,12 +80,9 @@ static float QuaternionEKF_P_Data[36] = {100000, 0.1, 0.1, 0.1, 0.1, 0.1,
   // 主循环
   for (;;) 
 	{		
-
-
-
 		/* Update the BMI088 measurement */
     BMI088_Info_Update(&BMI088_Info);
-
+    /* Calculate the time step */
     if (BMI088_Info.imu_online_flag)
     {
       INS_Info.INS_last_rx_time_ms = DWT_GetTime_ms();
@@ -162,8 +136,7 @@ static float QuaternionEKF_P_Data[36] = {100000, 0.1, 0.1, 0.1, 0.1, 0.1,
     INS_Info.Yaw_TolAngle = INS_Info.Yaw_Angle + INS_Info.YawRoundCount * 360.f;
 
     /* Update the INS gyro in degrees */
-    INS_Info.Pitch_Gyro =
-        INS_Info.Gyro[IMU_GYRO_INDEX_PITCH] * RadiansToDegrees;
+    INS_Info.Pitch_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_PITCH] * RadiansToDegrees;
     INS_Info.Yaw_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_YAW] * RadiansToDegrees;
     INS_Info.Roll_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_ROLL] * RadiansToDegrees;
 
@@ -178,7 +151,6 @@ void Task_Can(void *pvParameters)
     // 阻塞等待通知
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
     CAN_Process();
-		vTaskDelay(1);
   }
 }
 void Task_Usart(void *pvParameters)
@@ -188,14 +160,5 @@ void Task_Usart(void *pvParameters)
     // 阻塞等待通知
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
     USART_Process();
-		vTaskDelay(1);
-  }
-}
-void Task_Usb(void *pvParameters) {
-  // 主循环
-  for (;;) {
-    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-    Usb_Process();
-		vTaskDelay(1);
   }
 }

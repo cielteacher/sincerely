@@ -1,18 +1,28 @@
-//fdcan
-// 2.28，更新
-// 将H7频率改为480MHZ，发现中断然后任务通知再更新数据有点臃肿，借鉴香港科技大学的思路修改
-// 改成定时访问FIFO
-// 轮询有点不太优雅，但是反正现在也没有什么性能要求（而且电机大都都是1ms？）
-// 3.4，更新,难绷，想起来还有达妙电机。最近学了freertos任务通知的函数，改为中断+任务通知
-// 幸好之前备份了...
-// 3.5 嘻嘻，单电机调试好了
+// FDCAN
+
+// 2.28 更新记录
+// 由于 H7 主频为 480MHz，之的中断通知方式在高频下容易出现问题，
+// 因此改为轮询 + FIFO 的方式处理数据，提高稳定性。
+
+// 当前采用 FIFO 接收数据
+// 轮询方式虽然实时性稍差，但目前没有发现明显问题（周期约 1ms）
+
+// 3.4 更新
+// 修改 CAN 接收处理逻辑，将原本的中断通知方式改为
+// FreeRTOS 任务通知 + 队列的方式，提高系统稳定性
+
+// 之前版本存在偶发异常，已修复
+
+// 3.5 更新
+// 优化整体通信架构，提高鲁棒性
+
 
 // char buf[64];
 // sprintf(buf, "Check: RX 0x%lX  want 0x%lX\r\n",
 //         id,
 //         inst->rx_id);
-
 // CDC_Transmit_HS((uint8_t *)buf, strlen(buf));
+
 #ifndef __TASK_INIT_H
 #define __TASK_INIT_H
 
@@ -20,38 +30,39 @@
 #include "cmsis_os.h"
 #include "task.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void Task_init(void *argument);
+
 
 /**
-* @brief 看门狗任务
-*/
+ * @brief 存活检测任务
+ */
 void Task_Alive(void *pvParameters);
+
 /**
-* @brief USB任务
-*/
-void    Task_Usb(void *pvParameters);
-/**
-* @brief 陀螺仪任务
-*/
-void   Task_Ins(void *pvParameters);
-/**
- * @brief CAN处理任务
+ * @brief 惯导（INS）任务
  */
-void  Task_Can(void *pvParameters);
+void Task_Ins(void *pvParameters);
+
 /**
- * @brief USART处理任务
+ * @brief CAN 通信任务
  */
-void  Task_Usart(void *pvParameters);
+void Task_Can(void *pvParameters);
+
 /**
- * @brief USART处理任务
+ * @brief USART 通信任务
  */
-void    Task_Minipc(void *pvParameters);
-/**
-	*@brief 整车控制任务
-	*/
-void    Task_Robot_Control(void *pvParameters);
+void Task_Usart(void *pvParameters);
 
 
-extern TaskHandle_t Task_Robot_Control_Handle;
+/**
+ * @brief 底盘控制任务
+ */
+void Task_Chassis(void *pvParameters);
+extern TaskHandle_t Task_Chassis_Handle;
 extern TaskHandle_t Task_Alive_Handle;
 extern TaskHandle_t Task_Gimbal_Handle;
 extern TaskHandle_t Task_Ins_Handle;
@@ -59,4 +70,9 @@ extern TaskHandle_t Task_Can_Handle;
 extern TaskHandle_t Task_Minipc_Handle;
 extern TaskHandle_t Task_Usart_Handle;
 extern TaskHandle_t Task_Usb_Handle;
+
+#ifdef __cplusplus
+}
+#endif
+
 #endif

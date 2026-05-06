@@ -33,7 +33,7 @@ void Can_Init(void)
     HAL_FDCAN_Start(&hfdcan1);
     HAL_FDCAN_Start(&hfdcan2);
     HAL_FDCAN_Start(&hfdcan3);
-    /*	激活中断	*/
+    /*	激活中断 */
     HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, FDCAN_INTERRUPT_LINE0);
     HAL_FDCAN_ActivateNotification(&hfdcan2, FDCAN_IT_RX_FIFO1_NEW_MESSAGE, FDCAN_INTERRUPT_LINE0);
     HAL_FDCAN_ActivateNotification(&hfdcan3, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, FDCAN_INTERRUPT_LINE0);
@@ -108,18 +108,13 @@ CANInstance *CANRegister(CAN_Init_Config_s *config)
     return inst;
 }
 
-/* ================== 发送函数（含超时处理） ================== */
-HAL_StatusTypeDef CAN_Send(CANInstance *_instance,  uint8_t *tx_buff,float timeout)
+/* ================== 发送函数（单次检查，无空闲直接返回BUSY） ================== */
+HAL_StatusTypeDef CAN_Send(CANInstance *_instance, uint8_t *tx_buff)
 {
-    // 句柄非空检查
     assert_param(_instance != NULL);
-    float start = DWT_GetTime_ms();
 
-    while (HAL_FDCAN_GetTxFifoFreeLevel(_instance->can_handle) == 0)
-    {
-        if (DWT_GetTime_ms() > start + timeout)
-            return HAL_BUSY;
-    }
+    if (HAL_FDCAN_GetTxFifoFreeLevel(_instance->can_handle) == 0)
+        return HAL_BUSY;
 
     return HAL_FDCAN_AddMessageToTxFifoQ(
         _instance->can_handle,

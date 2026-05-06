@@ -1,8 +1,11 @@
 #ifndef TYPE_MOON_DJIMOTOR_H
 #define TYPE_MOON_DJIMOTOR_H
-
 #include "bsp_fdcan.h"
 #include "motor.h"
+
+#if defined(__cplusplus)
+extern "C" {
+#endif
 
 // 大疆电机数量定义
 #define DJI_MOTOR_CNT 5 /* 使能大疆电机总数 */
@@ -60,4 +63,9 @@ DJI_Motor_Instance *DJI_Motor_Init(DJI_Motor_Config *_config);
 void DJIMotordisable(DJI_Motor_Instance *motor);
 void DJI_Motor_CAN_TxMessage(DJI_Motor_Instance *DJI_Motor, int16_t *txbuffer);
 void DJI_Motor_AliveCheck(void);
+
+#if defined(__cplusplus)
+}
+#endif
+
 #endif

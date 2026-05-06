@@ -4,6 +4,11 @@
 #include "bsp_dwt.h"
 #include "fdcan.h"
 #include "RMlibHead.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define CAN_REGISTER_CNT 9 //can线上的设备数
 #define CAN_PORT_CNT (CAN_REGISTER_CNT * 3) // 消息端口数量
 //CAN实例结构体
@@ -43,7 +48,7 @@ typedef struct
  */
 CANInstance *CANRegister(CAN_Init_Config_s *config);
 
-HAL_StatusTypeDef CAN_Send(CANInstance *_instance,  uint8_t *tx_buff,float timeout);
+HAL_StatusTypeDef CAN_Send(CANInstance *_instance, uint8_t *tx_buff);
 
 /**
  * @brief  CAN初始化，需要在全部注册完成后调用
@@ -59,5 +64,9 @@ void CAN_Process(void);
     */
 
 void FDCAN_Restart(void);
-#endif //SINCERELY_BSP_FDCAN_H
 
+#ifdef __cplusplus
+}
+#endif
+
+#endif //SINCERELY_BSP_FDCAN_H
