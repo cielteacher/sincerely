@@ -100,9 +100,9 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
 # 清理冲突库
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 
-# 链接依赖（完全不变）
+# 链接依赖
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
-    ${CMAKE_SOURCE_DIR}/Drivers/CMSIS/DSP/Lib/GCC/libarm_cortexM7lfsp_math.a
+    ${CMAKE_SOURCE_DIR}/Middlewares/ST/ARM/DSP/Lib/libarm_cortexM7lfdp_math.a
     m
 )

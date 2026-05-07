@@ -1,7 +1,6 @@
 #include "Task_Data.h"
 #include "DJIMOTOR.h"
 #include "DMmotor.h"
-#include "bsp_usart.h"
 #include "Referee_System.h"
 #include "Kalman_Filter.h"
 #include "PID.h"
@@ -27,18 +26,6 @@ void Task_Alive(void *pvParameters)
     vTaskDelay(5);
   }
 }
-
-
-void   Task_Minipc(void *pvParameters)
-{    
-	for(;;){
-		// 底盘开发阶段屏蔽MiniPC通讯任务，保留空任务避免链接和句柄改动。
-		vTaskDelay(1000);
-	}
-	
-
-}
-  
 void  Task_Ins(void *pvParameters) {
   TickType_t Task_INS_SysTick = 0;
 	Task_INS_SysTick = xTaskGetTickCount();
@@ -84,7 +71,7 @@ static float QuaternionEKF_P_Data[36] = {100000, 0.1, 0.1, 0.1, 0.1, 0.1,
     BMI088_Info_Update(&BMI088_Info);
     /* Calculate the time step */
     if (BMI088_Info.imu_online_flag)
-    {
+    {      
       INS_Info.INS_last_rx_time_ms = DWT_GetTime_ms();
     }
 
@@ -160,5 +147,13 @@ void Task_Usart(void *pvParameters)
     // 阻塞等待通知
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
     USART_Process();
+  }
+}
+void Task_UI(void *pvParameters)
+{
+  for (;;)
+  {
+    
+    vTaskDelay(1);
   }
 }

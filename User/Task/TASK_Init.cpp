@@ -8,8 +8,7 @@ extern "C" {
 }
 #include "Chassis.hpp"
 TaskHandle_t Task_Alive_Handle;
-TaskHandle_t Task_Minipc_Handle;
-TaskHandle_t Task_Usb_Handle;
+TaskHandle_t Task_UI_Handle;
 TaskHandle_t Task_Ins_Handle;
 TaskHandle_t Task_Can_Handle;
 TaskHandle_t Task_Usart_Handle;
@@ -20,6 +19,7 @@ extern "C" void Task_init(void *argument)
   (void)argument;
   taskENTER_CRITICAL(); // 进入临界区  xTaskCreate((TaskFunction_t)Task_Ins, "Task_Ins", 512, NULL, 9, &Task_Ins_Handle);
   xTaskCreate((TaskFunction_t)Task_Can, "Task_Can", 128, NULL, 8, &Task_Can_Handle);
+  xTaskCreate((TaskFunction_t)Task_UI, "Task_UI", 512, NULL, 8, &Task_UI_Handle);
   xTaskCreate((TaskFunction_t)Task_Usart, "Task_Usart", 512, NULL, 8, &Task_Usart_Handle);
   xTaskCreate((TaskFunction_t)Task_Alive, "Task_Alive", 128, NULL, 8, &Task_Alive_Handle);  
   xTaskCreate((TaskFunction_t)Task_Ins, "Task_Ins", 512, NULL, 9, &Task_Ins_Handle);

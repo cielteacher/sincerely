@@ -35,8 +35,6 @@ extern "C" {
 #endif
 
 void Task_init(void *argument);
-
-
 /**
  * @brief 存活检测任务
  */
@@ -56,20 +54,20 @@ void Task_Can(void *pvParameters);
  * @brief USART 通信任务
  */
 void Task_Usart(void *pvParameters);
-
-
+/**
+ * @brief UI 通信任务
+ */
+void Task_UI(void *pvParameters);
 /**
  * @brief 底盘控制任务
  */
 void Task_Chassis(void *pvParameters);
 extern TaskHandle_t Task_Chassis_Handle;
 extern TaskHandle_t Task_Alive_Handle;
-extern TaskHandle_t Task_Gimbal_Handle;
+extern TaskHandle_t Task_UI_Handle;
 extern TaskHandle_t Task_Ins_Handle;
 extern TaskHandle_t Task_Can_Handle;
-extern TaskHandle_t Task_Minipc_Handle;
 extern TaskHandle_t Task_Usart_Handle;
-extern TaskHandle_t Task_Usb_Handle;
 
 #ifdef __cplusplus
 }

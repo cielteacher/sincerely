@@ -15,11 +15,6 @@
 /* Includes ------------------------------------------------------------------*/
 #include "LPF.h"
 #include "stm32h7xx_hal.h"
-#include "cordic.h"
-
-// ------------------------
-// 全局 CORDIC 实例，只初始化一次
-// ------------------------
 
 float sign(float input)
 {
@@ -69,7 +64,7 @@ float    LowPassFilter1p_Update(LowPassFilter1p_Info_TypeDef *LPF, float Input)
  * @param Alpha[3]: 滤波器系数[3].
  * @retval 无.
  */
-void    LowPassFilter2p_Init(LowPassFilter2p_Info_TypeDef *LPF, float Alpha[3])
+void LowPassFilter2p_Init(LowPassFilter2p_Info_TypeDef *LPF, float Alpha[3])
 {
 	memcpy(LPF->Alpha, Alpha, sizeof(LPF->Alpha));
 	LPF->Input = 0;
